@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-size="2">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#A9DBF5">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Tens &amp; Twins</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app" aria-live="off">
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <div class="bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <section class="screen" id="home" aria-labelledby="homeTitle"></section>
+  <section class="screen" id="game" hidden></section>
+  <section class="screen" id="daily" hidden></section>
+  <section class="screen" id="trophies" hidden></section>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="floaters" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="banner" aria-hidden="true"></div>
+<div id="notice" role="status" aria-live="polite"></div>
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
+</div>
+<div id="coach" hidden><div class="coach-bubble" id="coachText"></div><div class="coach-hand" id="coachHand" aria-hidden="true"></div></div>
+<div id="splash" aria-hidden="true">
+  <div class="splash-tiles"><span class="st st-a">3</span><span class="st st-b">7</span></div>
+  <div class="splash-title">Tens &amp; Twins</div>
+  <div class="splash-studio">Fis GA Studio</div>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script src="js/logic.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

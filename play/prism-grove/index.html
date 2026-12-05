@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-palette="forest">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06121C">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Prism Grove: Light Puzzles</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <div class="veil" aria-hidden="true"></div>
+  <section class="screen" id="home" aria-labelledby="homeTitle"></section>
+  <section class="screen" id="map" hidden></section>
+  <section class="screen" id="game" hidden></section>
+  <section class="screen" id="daily" hidden></section>
+  <section class="screen" id="trophies" hidden></section>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="floaters" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="banner" aria-hidden="true"></div>
+<div id="notice" role="status" aria-live="polite"></div>
+<div id="announcer" class="sr" aria-live="polite"></div>
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
+</div>
+<div id="coach" hidden><div class="coach-bubble" id="coachText"></div><div class="coach-hand" id="coachHand" aria-hidden="true"></div></div>
+<div id="splash" aria-hidden="true">
+  <svg class="splash-prism" viewBox="0 0 200 200">
+    <defs>
+      <linearGradient id="spGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".5" stop-color="#BFF3E4" stop-opacity=".55"/><stop offset="1" stop-color="#FFD76A" stop-opacity=".8"/></linearGradient>
+      <radialGradient id="spHalo"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".75"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle cx="100" cy="100" r="96" fill="url(#spHalo)"/>
+    <g class="splash-rays" stroke-width="5" stroke-linecap="round" fill="none">
+      <path d="M100 116 L22 178" stroke="#FF9CC8"/><path d="M100 116 L60 196" stroke="#FFD76A"/><path d="M100 116 L140 196" stroke="#9BF0C8"/><path d="M100 116 L178 178" stroke="#A9DAFF"/>
+    </g>
+    <path d="M100 20 L150 110 L100 142 L50 110 Z" fill="url(#spGlass)" stroke="#FFF8DF" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M100 20 L102 96 L150 110 M102 96 L50 110 M102 96 L100 142" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="2" fill="none"/>
+    <circle cx="101" cy="97" r="6" fill="#FFFFFF"/>
+  </svg>
+  <div class="splash-title">Prism Grove</div>
+  <div class="splash-studio">Fis GA Studio</div>
+</div>
+<noscript>This game needs JavaScript to connect the light.</noscript>
+<script src="js/engine.js"></script>
+<script src="js/meta.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://dvirf8969.github.io/sitemap.xml
