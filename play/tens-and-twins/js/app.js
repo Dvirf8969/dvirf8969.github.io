@@ -378,10 +378,12 @@
 
   /* ---------------------------------------------------------------- home */
   function currentChapter() { return L.chapterOf(S.stats.stage); }
+  var homeDay = null;
   function renderHome() {
     var ch = currentChapter(), done = Math.max(0, Math.min(ch.size, S.stats.stage - ch.start));
     setScene(ch.index);
-    var dailyDone = !!S.stats.daily[todayKey()], streak = L.dailyStreak(S.stats.daily, todayKey());
+    homeDay = todayKey();
+    var dailyDone = !!S.stats.daily[homeDay], streak = L.dailyStreak(S.stats.daily, homeDay);
     var unclaimed = unclaimedCount();
     var shop = APP && P.info.billingConfigured ? '<button class="shop-pill" data-act="shop">' + ICON.shop + '<span>' + esc(S.ent.noAds ? tr('shop') : tr('removeAds')) + '</span></button>' : '';
     $('home').innerHTML = '<div class="wrap">' +
@@ -399,7 +401,7 @@
       '<span class="ic blue">' + ICON.cal + '</span><b>' + esc(tr('daily')) + '</b><span>' + esc(dailyDone ? tr('dailyDoneToday') : tr('dailyNew')) + '</span></button>' +
       '<button class="card tile-card" data-act="trophies">' + (unclaimed ? '<span class="badge">' + unclaimed + '</span>' : '') +
       '<span class="ic gold">' + cupSVG('gold') + '</span><b>' + esc(tr('trophies')) + '</b><span>' + esc(Object.keys(S.ach).length + '/' + ACH.length + ' ' + tr('achievements')) + '</span></button></div>' +
-      '<div class="home-foot">' + shop + '</div></div>';
+      storeLink() + '<div class="home-foot">' + shop + '</div></div>';
   }
   function goHome() {
     if (pendingReward) return;
@@ -408,6 +410,18 @@
     endTutorial(false);
     renderHome(); showScreen('home');
     setTimeout(function () { if (!modalQueue.length) maybeGift(); }, 450);
+  }
+  /* 2.0.21: a home screen that waited in memory overnight showed yesterday: the daily puzzle still marked as solved,
+   * yesterday's streak, and no daily gift until the player left the screen and came back. When the game returns to the
+   * front on a new day, the home screen is drawn again and the gift of the new day is offered, and an open calendar
+   * moves to the new day. */
+  function refreshDay() {
+    if (pendingReward || pendingInterstitial) return;
+    var today = todayKey();
+    if (screen === 'home' && homeDay && homeDay !== today) {
+      renderHome();
+      setTimeout(function () { if (!modalQueue.length) maybeGift(); }, 450);
+    } else if (screen === 'daily' && calDay && calDay !== today && $('modal').hidden) openDaily();
   }
 
   /* ---------------------------------------------------------------- game screen */
@@ -727,9 +741,10 @@
   }
 
   function checkStuck() {
-    var g = G(); if (!g || g.over || screen !== 'game') return false;
+    // A delayed check can fire before the rows drop and open new diagonals. afterMove checks again.
+    var g = G(); if (!g || g.over || busy || screen !== 'game') return false;
     els.add.classList.remove('attn');
-    if (!busy && !L.liveCount(g.cells)) { L.removeRows(g.cells, g.cols); if (!g.cells.length) { win(); return true; } }
+    if (!L.liveCount(g.cells)) { L.removeRows(g.cells, g.cols); if (!g.cells.length) { win(); return true; } }
     if (L.firstPair(g.cells, g.cols)) return false;
     if (!L.canAppendRemaining(g.cells)) { toast(tr('boardLimit'), 3500); return true; }
     if (addsLeft(g) > 0) {
@@ -805,6 +820,8 @@
     var g = G(); if (!g || g.over || busy || pendingReward || !g.hist.length) return;
     if (tut) { tutNudge(); return; }
     var s = JSON.parse(g.hist.pop());
+    // A width change can align previously crossed cells into a whole row. Drop it without a bonus.
+    L.removeRows(s.cells, g.cols);
     // Lifetime counters (and the achievements built on them) must not grow from pair + undo loops.
     S.meta.pairsTotal = Math.max(0, S.meta.pairsTotal - Math.max(0, g.moves - s.moves));
     S.meta.rowsTotal = Math.max(0, S.meta.rowsTotal - Math.max(0, (g.rows || 0) - (s.rows || 0)));
@@ -1194,13 +1211,17 @@
   }
 
   /* ================================================================ daily calendar screen */
-  var calMonth = null, calSel = null;
+  var calMonth = null, calSel = null, calDay = null;
   function openDaily() {
     if (pendingReward) return;
     closeModal(true);
-    var now = new Date();
+    var now = new Date(), today = todayKey();
+    // 2.0.21: the calendar keeps its month and its chosen day only while the day lasts. The game often stays in memory
+    // overnight, and then the calendar opened on yesterday: "Play" started yesterday's puzzle, and after the end of a
+    // month the page of the month before was shown. On a new day it opens on today again.
+    if (calDay !== today) { calDay = today; calMonth = null; calSel = null; }
     calMonth = calMonth || { y: now.getFullYear(), m: now.getMonth() };
-    calSel = calSel || todayKey();
+    calSel = calSel || today;
     renderDaily(); showScreen('daily');
   }
   var FIRST_DAILY = '2026-09-01';
@@ -1608,6 +1629,13 @@
     if (APP) { nat('openUrl', STORE_URL); return; }
     try { window.open(STORE_URL, '_blank', 'noopener,noreferrer'); } catch (e) { /* a blocked pop-up */ }
   }
+  /* The browser version: its home screen has a visible link to the app on Google Play, with a referrer that tells an
+   * install that came from it. Never inside the app. */
+  function storeLink() {
+    if (APP) return '';
+    return '<a class="btn ghost small store-link" target="_blank" rel="noopener" href="' + STORE_URL +
+      '&amp;referrer=utm_source%3Dbrowser_game">' + esc(tr('getApp')) + '</a>';
+  }
   function shareApp() {
     var text = tr('shareAppText', { url: SHARE_URL });
     if (APP) { nat('share', text); return; }
@@ -1679,7 +1707,7 @@
       return false;
     },
     onPause: function () { nativePaused = true; A.pause(); FX.clear(); saveNow(); cloudSave(true); },
-    onResume: function () { nativePaused = false; if (!pendingReward && !pendingInterstitial) A.resume(); },
+    onResume: function () { nativePaused = false; if (!pendingReward && !pendingInterstitial) A.resume(); refreshDay(); },
     onConsent: function (canAds, privacyRequired) {
       P.canAds = !!canAds; P.privacyRequired = !!privacyRequired;
       if (modalKind === 'settings') openSettings();
@@ -1847,7 +1875,10 @@
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { A.pause(); FX.clear(); saveNow(); cloudSave(true); }
-    else if (!nativePaused && !pendingReward && !pendingInterstitial) A.resume();
+    else {
+      if (!nativePaused && !pendingReward && !pendingInterstitial) A.resume();
+      refreshDay();
+    }
   });
   window.addEventListener('resize', function () { uiScale(); FX.resize(); if (screen === 'game') layoutBoard(); });
   try {
@@ -1884,7 +1915,7 @@
       screen: function () { return screen; }, modal: function () { return modalKind; }, audio: A.state, fx: FX.active, tut: function () { return tut; },
       howStep: function () { return howStep; }, howIntro: function () { return howIntro; }, coach: function () { return !$('coach').hidden; },
       maybeGift: maybeGift, claimGift: claimGift, checkAch: checkAch, saveNow: saveNow, watchVideo: watchVideo, nextLevel: nextLevel,
-      doPair: doPair, openLose: openLose, openHintOffer: openHintOffer, adBreakAllowed: adBreakAllowed, applyCloud: applyCloud, slimState: slimState,
+      doPair: doPair, checkStuck: checkStuck, openLose: openLose, openHintOffer: openHintOffer, adBreakAllowed: adBreakAllowed, applyCloud: applyCloud, slimState: slimState,
       freeHintsLeft: freeHintsLeft, addsLeft: addsLeft, hintsAvailable: hintsAvailable, closeModal: closeModal, refreshVideoOffers: refreshVideoOffers,
       status: function () { return { pendingReward: !!pendingReward, pendingInterstitial: pendingInterstitial, modal: modalKind, busy: busy, hint: hint, sel: sel }; },
       setBoard: function (values, extra) {

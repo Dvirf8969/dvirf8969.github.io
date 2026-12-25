@@ -384,7 +384,10 @@
     (Array.isArray(g.hist) ? g.hist.slice(-80) : []).forEach(function (raw) {
       try {
         var h = JSON.parse(raw);
-        if (record(h) && validCells(h.cells, false) && ['adds', 'score', 'moves'].every(function (k) { return count(h[k], -1) >= 0; })) out.hist.push(raw);
+        if (!record(h) || !validCells(h.cells, false) || !liveCount(h.cells)) return;
+        // Older undo entries have no row counter. Reject damaged counts before they affect lifetime totals.
+        if (h.rows !== undefined && count(h.rows, -1) < 0) return;
+        if (['adds', 'score', 'moves'].every(function (k) { return count(h[k], -1) >= 0; })) out.hist.push(raw);
       } catch (e) { /* Ignore a damaged undo entry. */ }
     });
     return out;

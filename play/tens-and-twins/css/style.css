@@ -164,6 +164,8 @@ svg{display:block}
 :root[data-theme="dark"] .tile-card .ic.gold{background:#4A3A12}
 .tile-card b{font-size:1.02em;line-height:1.15}
 .tile-card span{font-size:.8em;color:var(--ink-soft);line-height:1.2}
+.store-link{text-decoration:none}
+@media (min-width:1180px){.store-link{position:fixed;inset-inline-end:28px;bottom:28px;width:auto}}
 .home-foot{display:flex;justify-content:center;gap:calc(10px*var(--k));min-height:calc(10px*var(--k))}
 .shop-pill{display:inline-flex;align-items:center;gap:calc(8px*var(--k));height:calc(44px*var(--k));padding:0 calc(16px*var(--k));border-radius:calc(22px*var(--k));background:var(--chip);font-weight:600;box-shadow:0 calc(3px*var(--k)) calc(10px*var(--k)) var(--shade)}
 .shop-pill svg{width:calc(22px*var(--k));height:calc(22px*var(--k))}
