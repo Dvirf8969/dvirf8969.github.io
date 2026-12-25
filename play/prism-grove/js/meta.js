@@ -28,6 +28,24 @@
   }
   function daysInMonth(year, month0) { return new Date(year, month0 + 1, 0).getDate(); }
   function monthKey(year, month0) { return year + '-' + pad2(month0 + 1); }
+  function shiftDailyMonth(key, delta, first, today) {
+    var d = parseKey(key), year = d.getFullYear(), month = d.getMonth() + delta;
+    var day = Math.min(d.getDate(), daysInMonth(year, month));
+    var target = keyOf(new Date(year, month, day));
+    return target < first ? first : target > today ? today : target;
+  }
+
+  /* The short board cache can forget a daily win or contain only a later replay. */
+  function scoreWin(cached, history, stars, moves) {
+    var firstClear = !cached && !history;
+    var priorStars = Math.max(cached ? cached.stars : 0, history ? history.s : 0);
+    var priorMoves = Math.min(cached ? cached.bestMoves : Infinity, history ? history.m : Infinity);
+    return {
+      firstClear: firstClear,
+      best: !firstClear && (stars > priorStars || moves < priorMoves),
+      record: { stars: Math.max(stars, priorStars), bestMoves: Math.min(moves, priorMoves) }
+    };
+  }
 
   /* ------------------------------------------------------------ daily bloom */
   /* Consecutive bloomed days ending today (or yesterday, so an unplayed today keeps the streak alive). */
@@ -196,7 +214,8 @@
 
   return Object.freeze({
     pad2: pad2, record: record, count: count, keyOf: keyOf, parseKey: parseKey, dayShift: dayShift, validDateKey: validDateKey,
-    daysInMonth: daysInMonth, monthKey: monthKey, dailyStreak: dailyStreak, bestStreak: bestStreak, TROPHY_TIERS: TROPHY_TIERS,
+    daysInMonth: daysInMonth, monthKey: monthKey, shiftDailyMonth: shiftDailyMonth, scoreWin: scoreWin,
+    dailyStreak: dailyStreak, bestStreak: bestStreak, TROPHY_TIERS: TROPHY_TIERS,
     monthProgress: monthProgress, tierRank: tierRank, tierReward: tierReward, GIFT_CYCLE: GIFT_CYCLE, giftFor: giftFor,
     nextGiftStreak: nextGiftStreak, rewardAmount: rewardAmount, LIGHTS: LIGHTS, lightById: lightById, lightUnlocked: lightUnlocked,
     PALETTES: PALETTES, CHAPTERS: CHAPTERS, chapterOf: chapterOf, isLevelKey: isLevelKey, campaign: campaign, levelOpen: levelOpen,

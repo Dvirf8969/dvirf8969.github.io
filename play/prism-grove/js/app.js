@@ -351,6 +351,7 @@
     var nl = nextLevel(), ch = nl ? M.chapterOf(nl) : M.CHAPTERS[0], sum = camp(), solved = sum.packs[ch.id], cl = M.clearings(solved);
     if (screen === 'home' || screen !== 'game') setScene(ch.number - 1);
     var today = todayKey(), dailyDone = !!meta.daily[today], streak = M.dailyStreak(meta.daily, today), unclaimed = unclaimedCount();
+    homeDay = today;
     var lanterns = ''; for (var k = 0; k < 6; k++) lanterns += lanternSVG(k < cl);
     var playLabel = nl ? tr('level', { n: nl }) : tr('journeyBtn');
     $('home').innerHTML = '<div class="wrap">' +
@@ -370,7 +371,7 @@
       '<button class="card tile-card" data-act="trophies">' + (unclaimed ? '<span class="badge">' + unclaimed + '</span>' : '') + '<span class="ic">' + ICON.cup + '</span><b>' + esc(tr('trophies')) + '</b><span>' +
       esc(Object.keys(meta.ach).length + '/' + ACH.length + ' ' + tr('achievements')) + '</span></button>' +
       '<button class="card tile-card" data-act="collection"><span class="ic">' + ICON.prism + '</span><b>' + esc(tr('collection')) + '</b><span>' + esc(tr('lightColors') + ' ' + meta.lights.length + '/' + M.LIGHTS.length) + '</span></button>' +
-      '</div><div class="home-foot"></div></div>';
+      '</div>' + storeLink() + '<div class="home-foot"></div></div>';
   }
   function goHome() {
     if (pendingReward) return;
@@ -379,6 +380,19 @@
     cancelCelebration();
     renderHome(); showScreen('home');
     setTimeout(function () { if (!modalQueue.length) maybeGift(); }, 450);
+  }
+  /* 1.0.21: a home screen that waited in memory overnight showed yesterday: the daily bloom still marked as done,
+   * yesterday's streak, and no daily gift until the player left the screen and came back. When the game returns to the
+   * front on a new day, the home screen is drawn again and the gift of the new day is offered, and an open calendar
+   * moves to the new day. */
+  var homeDay = null;
+  function refreshDay() {
+    if (!booted || pendingReward || pendingBreak) return;
+    var today = todayKey();
+    if (screen === 'home' && homeDay && homeDay !== today) {
+      renderHome();
+      setTimeout(function () { if (screen === 'home' && !modalQueue.length) maybeGift(); }, 450);
+    } else if (screen === 'daily' && calDay && calDay !== today && $('modal').hidden) openDaily();
   }
 
   /* ---------------------------------------------------------------- journey map */
@@ -777,15 +791,15 @@
     return true;
   }
   function recordWin() {
-    var b = cur.board, stars = E.stars(b.moves, Math.max(1, cur.level.par), b.hintsUsed), key = cur.key, old = save.completed[key];
-    var seen = cur.daily ? meta.daily[cur.date] : old;
-    var summary = { stars: stars, moves: b.moves, firstClear: !seen, best: !!seen && (stars > (old ? old.stars : seen.s) || b.moves < (old ? old.bestMoves : seen.m)), extras: [] };
-    save.completed[key] = { stars: Math.max(stars, old ? old.stars : 0), bestMoves: old ? Math.min(old.bestMoves, b.moves) : b.moves };
+    var b = cur.board, stars = E.stars(b.moves, Math.max(1, cur.level.par), b.hintsUsed), key = cur.key;
+    var prev = cur.daily ? meta.daily[cur.date] : null;
+    var score = M.scoreWin(save.completed[key], prev, stars, b.moves);
+    var summary = { stars: stars, moves: b.moves, firstClear: score.firstClear, best: score.best, extras: [] };
+    save.completed[key] = score.record;
     meta.stats.wins++;
     if (summary.firstClear && b.hintsUsed === 0) meta.stats.noHint++;
     if (cur.daily) {
-      var prev = meta.daily[cur.date];
-      meta.daily[cur.date] = { s: Math.max(stars, prev ? prev.s : 0), m: prev ? Math.min(prev.m, b.moves) : b.moves };
+      meta.daily[cur.date] = { s: score.record.stars, m: score.record.bestMoves };
       if (prev && prev.t) meta.daily[cur.date].t = prev.t; else if (!prev) meta.daily[cur.date].t = todayKey();
       checkMonthTrophy(cur.date, summary.extras);
     } else {
@@ -1109,20 +1123,19 @@
   function pulseChip(id) { var el = $(id); if (!el) return; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
 
   /* ================================================================ daily calendar */
-  var calMonth = null, calSel = null, calDay = null;
+  var calSel = null, calDay = null;
   function openDaily() {
     if (pendingReward) return;
     afterQueue = null;
     closeModal(true); endTutorial(); cancelCelebration();
-    var now = new Date();
-    if (calDay !== todayKey()) { calDay = todayKey(); calMonth = null; calSel = null; }
-    calMonth = calMonth || { y: now.getFullYear(), m: now.getMonth() };
-    calSel = calSel || todayKey();
-    setScene(dailyScene(todayKey()));
+    var today = todayKey();
+    if (calDay !== today) { calDay = today; calSel = today; }
+    setScene(dailyScene(today));
     renderDaily(); showScreen('daily');
   }
   function renderDaily() {
-    var d = dict(), y = calMonth.y, m = calMonth.m, first = new Date(y, m, 1).getDay(), total = M.daysInMonth(y, m), today = todayKey();
+    var d = dict(), selected = M.parseKey(calSel), y = selected.getFullYear(), m = selected.getMonth();
+    var first = new Date(y, m, 1).getDay(), total = M.daysInMonth(y, m), today = todayKey();
     var prog = M.monthProgress(meta.daily, y, m);
     var nextTier = prog.tier === 'gold' ? null : prog.done < 7 ? ['bronze', 7] : prog.done < 15 ? ['silver', 15] : ['gold', total];
     var cells = d.weekdays.map(function (w) { return '<div class="wd">' + esc(w) + '</div>'; }).join('');
@@ -1344,6 +1357,13 @@
     return '<div class="setting col"><div class="lab">' + esc(tr('likeGame')) + '</div>' +
       '<button class="btn small" style="margin-top:8px" data-act="rate-app">' + ICON.star + esc(tr('rateApp')) + '</button>' +
       '<button class="btn ghost small" style="margin-top:8px" data-act="share-app">' + ICON.share + esc(tr('shareApp')) + '</button></div>';
+  }
+  /* The browser version: its home screen has a visible link to the app on Google Play, with a referrer that tells an
+   * install that came from it. Adult mode only, like the two buttons above, and never inside the app. */
+  function storeLink() {
+    if (APP || !adult()) return '';
+    return '<a class="btn ghost small store-link" target="_blank" rel="noopener" href="' + STORE_URL +
+      '&amp;referrer=utm_source%3Dbrowser_game">' + esc(tr('getApp')) + '</a>';
   }
   function rateApp() {
     if (!adult()) return;
@@ -1635,6 +1655,7 @@
     rootEl.classList.remove('paused');
     if (!pendingReward) A.resume();
     if (pendingWin && cur && screen === 'game') { var s = pendingWin; pendingWin = null; openWin(s); }
+    refreshDay();
   }
 
   /* ================================================================ events */
@@ -1674,8 +1695,10 @@
       case 'win-home': afterWin(goHome); break;
       case 'daily-play': startLevelKey('daily-' + (calSel || todayKey())); break;
       case 'cal-day': calSel = val; renderDaily(); break;
-      case 'cal-prev': calMonth.m--; if (calMonth.m < 0) { calMonth.m = 11; calMonth.y--; } renderDaily(); break;
-      case 'cal-next': calMonth.m++; if (calMonth.m > 11) { calMonth.m = 0; calMonth.y++; } renderDaily(); break;
+      case 'cal-prev':
+      case 'cal-next':
+        calSel = M.shiftDailyMonth(calSel, act === 'cal-prev' ? -1 : 1, FIRST_DAILY, todayKey());
+        renderDaily(); break;
       case 'tab': renderTrophies(val); break;
       case 'claim': claimAch(val, b); break;
       case 'claim-all': claimAll(b); break;

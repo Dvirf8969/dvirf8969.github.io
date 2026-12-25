@@ -186,6 +186,8 @@ h1,h2,h3,p{margin:0}
 .tile-card .ic svg{width:calc(30px*var(--k));height:calc(30px*var(--k))}
 .tile-card b{font-size:1.02em;line-height:1.15}
 .tile-card span{font-size:.8em;color:var(--ink-soft);line-height:1.2}
+.store-link{margin:calc(14px*var(--k)) auto 0;text-decoration:none}
+@media (min-width:1100px){.store-link{position:fixed;inset-inline-end:28px;bottom:28px;width:auto;margin:0}}
 .home-foot{display:flex;justify-content:center;gap:calc(10px*var(--k));min-height:calc(8px*var(--k))}
 
 /* ---------------------------------------------------------------- game */
