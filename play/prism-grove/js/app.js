@@ -35,7 +35,7 @@
     } catch (e) { return false; }
   }
   var BAND = ['under13', 'teen', 'adult', 'unknown'];
-  var FREE_HINTS = 3, VERSION = '1.0.18', FIRST_DAILY = '2026-09-01';
+  var FREE_HINTS = 3, VERSION = '1.0.21', FIRST_DAILY = '2026-09-01';
   var WIN_VIDEOS_PER_DAY = 5, WIN_VIDEO_HINTS = 2;
   /* Ad breaks (since 1.0.16, adults only): after a solved journey puzzle, before its win card, as in Tens & Twins.
    * From puzzle 10, not in the first 20 minutes after the install, at most once every two wins and 3 minutes apart. */
